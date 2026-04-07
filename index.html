@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi Device Preview Tool</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --surface-color: #1e293b;
+            --border-color: #334155;
+            --device-bg: #cbd5e1;
+            --frame-color: #020617;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Header UI */
+        .toolbar {
+            background-color: var(--surface-color);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            width: 100%;
+            max-width: 500px;
+            transition: border-color 0.2s;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--primary-color);
+        }
+
+        .url-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            padding: 0.75rem 1rem;
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .run-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .run-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .dropdown {
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            outline: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23f8fafc%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem top 50%;
+            background-size: 0.65rem auto;
+            padding-right: 2.5rem;
+        }
+
+        .dropdown:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* Preview Container */
+        .preview-container {
+            flex: 1;
+            padding: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3rem;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* Device Wrapper */
+        .device-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            animation: fadeIn 0.4s ease-out;
+            transition: transform 0.3s ease;
+            transform-origin: top center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .device-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: var(--device-bg);
+            padding: 0 1rem;
+        }
+
+        .rotate-btn {
+            background: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.3rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .rotate-btn:hover {
+            background: var(--border-color);
+            color: white;
+        }
+
+        /* Device Frames */
+        .device {
+            background: var(--frame-color);
+            border-radius: 2.5rem;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.1) inset;
+            padding: 1.2rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .screen {
+            background: #fff;
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.3rem;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #fff;
+            z-index: 10;
+            transition: opacity 0.3s;
+        }
+
+        /* Loader */
+        .loader {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+            z-index: 5;
+        }
+
+        .iframe-loading .loader {
+            display: block;
+        }
+
+        .iframe-loading iframe {
+            opacity: 0;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Mobile */
+        .mobile {
+            width: calc(375px + 2.4rem);
+            height: calc(667px + 2.4rem);
+        }
+
+        .mobile.landscape {
+            width: calc(667px + 2.4rem);
+            height: calc(375px + 2.4rem);
+        }
+
+        /* Mobile Notch */
+        .mobile::after {
+            content: '';
+            position: absolute;
+            top: 1.2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 30px;
+            background: var(--frame-color);
+            border-bottom-left-radius: 1.2rem;
+            border-bottom-right-radius: 1.2rem;
+            z-index: 20;
+            transition: all 0.4s;
+        }
+        
+        .mobile.landscape::after {
+            top: 50%;
+            left: 1.2rem;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 150px;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 1.2rem;
+            border-top-right-radius: 1.2rem;
+        }
+
+        /* Tablet */
+        .tablet {
+            width: calc(768px + 3rem);
+            height: calc(1024px + 3rem);
+            border-radius: 2rem;
+            padding: 1.5rem;
+        }
+
+        .tablet .screen {
+            border-radius: 0.8rem;
+        }
+
+        .tablet.landscape {
+            width: calc(1024px + 3rem);
+            height: calc(768px + 3rem);
+        }
+
+        /* Camera dot for tablet */
+        .tablet::before {
+            content: '';
+            position: absolute;
+            top: 0.6rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #334155;
+            z-index: 20;
+        }
+
+        .tablet.landscape::before {
+            top: 50%;
+            left: 0.6rem;
+            transform: translateY(-50%);
+        }
+
+        /* Desktop */
+        .desktop {
+            width: calc(1200px + 1rem);
+            height: calc(800px + 2.8rem);
+            border-radius: 0.5rem;
+            padding: 2.8rem 0.2rem 0.2rem 0.2rem; 
+            background: var(--border-color);
+        }
+
+        .desktop .screen {
+            border-radius: 0 0 0.3rem 0.3rem;
+        }
+
+        /* Browser UI */
+        .desktop::before {
+            content: '';
+            position: absolute;
+            top: 0.9rem;
+            left: 1rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ef4444; /* red dot */
+            box-shadow: 20px 0 0 #eab308, 40px 0 0 #22c55e;
+            opacity: 1;
+            z-index: 20;
+        }
+
+        /* Desktop Address Bar mock */
+        .desktop::after {
+            content: '';
+            position: absolute;
+            top: 0.6rem;
+            left: 80px;
+            right: 1rem;
+            height: 20px;
+            border-radius: 4px;
+            background: var(--surface-color);
+            z-index: 20;
+            opacity: 0.5;
+        }
+
+        /* Hide Logic */
+        .hidden {
+            display: none !important;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <header class="toolbar">
+        <div class="input-group">
+            <input type="text" id="urlInput" class="url-input" placeholder="Enter website URL (e.g. example.com)" spellcheck="false" autocomplete="off">
+            <button id="runBtn" class="run-btn">Run</button>
+        </div>
+        <select id="deviceSelect" class="dropdown">
+            <option value="all">All Devices</option>
+            <option value="mobile">Mobile Only</option>
+            <option value="tablet">Tablet Only</option>
+            <option value="desktop">Desktop Only</option>
+        </select>
+    </header>
+
+    <main class="preview-container" id="previewContainer">
+        
+        <!-- Mobile View -->
+        <div class="device-wrapper" id="wrap-mobile">
+            <div class="device-header">
+                <span>Mobile <small style="font-weight:400; opacity:0.8;">(375x667)</small></span>
+                <button class="rotate-btn" onclick="rotateDevice('mobile')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 2v6h6"></path><path d="M21 12a9 9 0 1 0-9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path></svg>
+                    Rotate
+                </button>
+            </div>
+            <div class="device mobile" id="dev-mobile">
+                <div class="screen" id="screen-mobile">
+                    <div class="loader"></div>
+                    <iframe id="frame-mobile" title="Mobile Preview"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tablet View -->
+        <div class="device-wrapper" id="wrap-tablet">
+            <div class="device-header">
+                <span>Tablet <small style="font-weight:400; opacity:0.8;">(768x1024)</small></span>
+                <button class="rotate-btn" onclick="rotateDevice('tablet')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 2v6h6"></path><path d="M21 12a9 9 0 1 0-9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path></svg>
+                    Rotate
+                </button>
+            </div>
+            <div class="device tablet" id="dev-tablet">
+                <div class="screen" id="screen-tablet">
+                    <div class="loader"></div>
+                    <iframe id="frame-tablet" title="Tablet Preview"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <!-- Desktop View -->
+        <div class="device-wrapper" id="wrap-desktop">
+            <div class="device-header">
+                <span>Desktop <small style="font-weight:400; opacity:0.8;">(1200x800)</small></span>
+            </div>
+            <div class="device desktop" id="dev-desktop">
+                <div class="screen" id="screen-desktop">
+                    <div class="loader"></div>
+                    <iframe id="frame-desktop" title="Desktop Preview"></iframe>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const runBtn = document.getElementById('runBtn');
+        const deviceSelect = document.getElementById('deviceSelect');
+        const devices = ['mobile', 'tablet', 'desktop'];
+
+        function formatUrl(url) {
+            if (!url) return '';
+            url = url.trim();
+            if (!/^https?:\/\//i.test(url)) {
+                return 'https://' + url;
+            }
+            return url;
+        }
+
+        function loadUrl() {
+            const rawUrl = urlInput.value;
+            const finalUrl = formatUrl(rawUrl);
+            
+            if (!finalUrl) {
+                return;
+            }
+
+            urlInput.value = finalUrl;
+
+            devices.forEach(device => {
+                const screen = document.getElementById(`screen-${device}`);
+                const iframe = document.getElementById(`frame-${device}`);
+                
+                // Add loading state
+                screen.classList.add('iframe-loading');
+                
+                // Remove loading state on load
+                iframe.onload = () => {
+                    screen.classList.remove('iframe-loading');
+                };
+
+                // Remove loading state on error (safeguard)
+                iframe.onerror = () => {
+                    screen.classList.remove('iframe-loading');
+                };
+
+                // Trigger reload to prevent cached loading visual stucks
+                iframe.src = 'about:blank'; 
+                setTimeout(() => {
+                    iframe.src = finalUrl;
+                }, 50);
+            });
+        }
+
+        function updateVisibility() {
+            const selected = deviceSelect.value;
+            
+            devices.forEach(device => {
+                const wrapper = document.getElementById(`wrap-${device}`);
+                if (selected === 'all' || selected === device) {
+                    wrapper.classList.remove('hidden');
+                } else {
+                    wrapper.classList.add('hidden');
+                }
+            });
+        }
+
+        function rotateDevice(device) {
+            const devEl = document.getElementById(`dev-${device}`);
+            devEl.classList.toggle('landscape');
+        }
+
+        runBtn.addEventListener('click', loadUrl);
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loadUrl();
+        });
+        deviceSelect.addEventListener('change', updateVisibility);
+        
+    </script>
+</body>
+</html>
